@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>СТРАЙБОЛ ХАБ — Всё для игры. Одно место. Одно сообщество.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Roboto+Condensed:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="hbar">
+    <a href="#/" class="logo" aria-label="Страйбол Хаб">
+      <svg viewBox="0 0 60 60" fill="none" stroke="#fff" stroke-width="3"><path d="M30 3 57 30 30 57 3 30Z"/><circle cx="30" cy="30" r="11" stroke-width="2.5"/><path d="M30 15v30M15 30h30" stroke-width="2.5"/></svg>
+      <div><div class="t">СТРАЙБОЛ <b>ХАБ</b></div><div class="s">Всё для игры. Одно место. Одно сообщество.</div></div>
+    </a>
+    <nav class="main" id="nav">
+      <a href="#/shop" data-r="shop">Магазин</a>
+      <a href="#/games" data-r="games">Игры</a>
+      <a href="#/teams" data-r="teams">Команды</a>
+      <a href="#/fields" data-r="fields">Полигоны</a>
+      <a href="#/market" data-r="market">Барахолка</a>
+      <a href="#/media" data-r="media">Медиа</a>
+      <a href="#/forum" data-r="forum">Форум</a>
+    </nav>
+    <div class="hactions">
+      <button class="icon-btn" data-act="cart-open" aria-label="Корзина"><i class="fa-solid fa-cart-shopping"></i><span class="badge" id="cartBadge" style="display:none">0</span></button>
+      <button class="btn-login" id="loginBtn" data-act="login">Войти</button>
+      <button class="icon-btn burger" data-act="burger" aria-label="Меню"><i class="fa-solid fa-bars"></i></button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="app"></main>
+
+<footer class="foot">
+  <div class="fin">
+    <div><b style="font-family:var(--head);font-size:20px;color:#fff;letter-spacing:1px">СТРАЙБОЛ <span style="color:var(--red)">ХАБ</span></b><br>© 2025 · Всё для игры. Одно место. Одно сообщество.</div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap"><a href="#/rules" style="border-bottom:1px solid var(--red)">Правила</a><a href="#/rating" style="border-bottom:1px solid var(--red)">Рейтинг</a><a href="#/media" style="border-bottom:1px solid var(--red)">Медиа</a></div>
+    <div class="soc"><a href="#" data-act="soc" aria-label="Telegram"><i class="fa-brands fa-telegram"></i></a><a href="#" data-act="soc" aria-label="VK"><i class="fa-brands fa-vk"></i></a><a href="#" data-act="soc" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a></div>
+  </div>
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <header><h3>Корзина</h3><button class="x" style="position:static" data-act="cart-close" aria-label="Закрыть">✕</button></header>
+  <div class="items" id="cartItems"></div>
+  <div class="total" id="cartTotal"></div>
+</aside>
+<div class="ov" id="ov"><div class="modal" id="modal"></div></div>
+<div id="toasts"></div>
+
+<script>
+/* ============ DATA ============ */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n.toLocaleString('ru-RU')+' ₽';
+const store={get(k,d){try{const v=localStorage.getItem('sh_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('sh_'+k,JSON.stringify(v))}catch(e){}}};
+
+const GAMES=[
+ {id:1,title:'Операция: Север',day:'23',mon:'ноя',time:'09:00',place:'Полигон «Лесной»',city:'Москва',type:'Сценарий',total:60,taken:48,price:1200,desc:'Большая сценарная игра на 8 часов. Две стороны, захват точек, эвакуация VIP.'},
+ {id:2,title:'Городской штурм',day:'30',mon:'ноя',time:'10:30',place:'CQB Arena',city:'Москва',type:'CQB',total:40,taken:32,price:1500,desc:'Закрытое помещение, быстрые раунды по 15 минут. Обязательна защита лица.'},
+ {id:3,title:'Зимний рейд',day:'07',mon:'дек',time:'08:00',place:'Полигон «Карьер»',city:'Санкт-Петербург',type:'Милсим',total:80,taken:75,price:2000,desc:'Милсим-выходные: рации, ПНВ, полевая кухня. Ночёвка на базе.'},
+ {id:4,title:'Свободная игра',day:'14',mon:'дек',time:'11:00',place:'Полигон «Фабрика»',city:'Казань',type:'Свободная',total:50,taken:18,price:800,desc:'Лёгкий формат для новичков, прокат снаряжения на месте.'},
+ {id:5,title:'Ночной патруль',day:'21',mon:'дек',time:'20:00',place:'Полигон «Лесной»',city:'Москва',type:'Сценарий',total:30,taken:12,price:1300,desc:'Ночная игра с фонарями и ИК-маркерами. Для опытных игроков.'},
+ {id:6,title:'Новогодний штурм',day:'28',mon:'дек',time:'12:00',place:'CQB Arena',city:'Москва',type:'CQB',total:40,taken:9,price:1400,desc:'Праздничный турнир команд 5×5 с призами от партнёров.'}
+];
+const PRODUCTS=[
+ {id:1,name:'Привод AEG M4A1 Tactical',cat:'Приводы',price:18900,ic:'fa-gun',hue:0,hit:1},
+ {id:2,name:'Привод AK-74M Full Metal',cat:'Приводы',price:21500,ic:'fa-gun',hue:20},
+ {id:3,name:'Пистолет GBB Glock 17',cat:'Приводы',price:12400,ic:'fa-gun',hue:210},
+ {id:4,name:'Защитные очки с вентиляцией',cat:'Защита',price:2900,ic:'fa-glasses',hue:200,hit:1},
+ {id:5,name:'Сетчатая маска «Стальная»',cat:'Защита',price:1800,ic:'fa-mask',hue:0},
+ {id:6,name:'Шлем FAST Ops-Core',cat:'Защита',price:5600,ic:'fa-helmet-safety',hue:130},
+ {id:7,name:'Разгрузочный жилет Plate Carrier',cat:'Экипировка',price:6700,ic:'fa-vest',hue:100,hit:1},
+ {id:8,name:'Перчатки тактические',cat:'Экипировка',price:1500,ic:'fa-hand',hue:30},
+ {id:9,name:'Ботинки Tactical Pro',cat:'Экипировка',price:7900,ic:'fa-shoe-prints',hue:40},
+ {id:10,name:'Шары 0.25 г, 5000 шт.',cat:'Шары и газ',price:790,ic:'fa-circle',hue:55},
+ {id:11,name:'Green Gas, баллон 1000 мл',cat:'Шары и газ',price:650,ic:'fa-fire-flame-simple',hue:140},
+ {id:12,name:'Коллиматорный прицел Red Dot',cat:'Аксессуары',price:3400,ic:'fa-crosshairs',hue:350,hit:1},
+ {id:13,name:'Рация Baofeng UV-5R',cat:'Аксессуары',price:2600,ic:'fa-walkie-talkie',hue:260},
+ {id:14,name:'Магазин Hi-Cap 300 шаров',cat:'Аксессуары',price:900,ic:'fa-box',hue:15}
+];
+const TEAMS=[
+ {id:1,name:'Волки Севера',city:'Москва',members:24,wins:41,rating:2480},
+ {id:2,name:'Красный Рубеж',city:'Санкт-Петербург',members:18,wins:35,rating:2310},
+ {id:3,name:'Тень',city:'Москва',members:12,wins:28,rating:2105},
+ {id:4,name:'Альфа-14',city:'Казань',members:16,wins:22,rating:1980},
+ {id:5,name:'Каскад',city:'Екатеринбург',members:21,wins:19,rating:1840},
+ {id:6,name:'Гридень',city:'Новосибирск',members:9,wins:12,rating:1560}
+];
+const FIELDS=[
+ {id:1,name:'Лесной',city:'Москва',type:'Лес',price:1200,rating:4.8,x:30,y:45,about:'120 га смешанного леса, 4 игровые зоны, парковка и кемпинг.'},
+ {id:2,name:'CQB Arena',city:'Москва',type:'CQB',price:1500,rating:4.6,x:48,y:62,about:'Крытый комплекс 2400 м², 3 этажа, динамичные карты.'},
+ {id:3,name:'Карьер',city:'Санкт-Петербург',type:'Промзона',price:1800,rating:4.9,x:68,y:28,about:'Заброшенный карьер с техникой и техническими постройками.'},
+ {id:4,name:'Фабрика',city:'Казань',type:'Промзона',price:900,rating:4.4,x:78,y:66,about:'Бывший завод, много укрытий и вертикали.'},
+ {id:5,name:'Бор',city:'Екатеринбург',type:'Лес',price:1000,rating:4.5,x:16,y:72,about:'Сосновый бор, равнинная местность, дальние дистанции.'}
+];
+const LISTINGS0=[
+ {id:1,title:'Привод VFC M4 Gen2, отличное состояние',price:14500,cat:'Приводы',city:'Москва',seller:'Dmitry_K',phone:'+7 900 111-22-33'},
+ {id:2,title:'Плитоноска + 6 подсумков (мультикам)',price:5200,cat:'Экипировка',city:'Санкт-Петербург',seller:'Shadow',phone:'+7 911 222-33-44'},
+ {id:3,title:'Шлем Ops-Core копия, размер L',price:3000,cat:'Защита',city:'Казань',seller:'Max',phone:'+7 927 333-44-55'},
+ {id:4,title:'Оптика Holosun копия + крепление',price:2400,cat:'Аксессуары',city:'Москва',seller:'Vlad_77',phone:'+7 903 444-55-66'},
+ {id:5,title:'GBB Beretta M92, 2 магазина',price:9800,cat:'Приводы',city:'Екатеринбург',seller:'Ural_Bear',phone:'+7 922 555-66-77'}
+];
+const MEDIA=[
+ {t:'Операция: Север — финал',k:'video',h:0},{t:'Рассвет на полигоне',k:'photo',h:20},{t:'Штурм здания',k:'photo',h:350},
+ {t:'Обзор: M4A1 Tactical',k:'video',h:210},{t:'Команда «Тень»',k:'photo',h:260},{t:'Зимний рейд 2024',k:'photo',h:190},
+ {t:'Хайлайты октября',k:'video',h:10},{t:'Ночная игра',k:'photo',h:240}
+];
+const FORUM0=[
+ {id:1,title:'Какой привод взять новичку до 20 000 ₽?',author:'Newbie_2025',tag:'Снаряжение',replies:[
+   {a:'Dmitry_K',t:'Смотри в сторону M4 от Cyma или VFC — запчастей много, ремонтопригодны.'},
+   {a:'Shadow',t:'Не экономь на защите: очки и маска важнее самого привода.'}]},
+ {id:2,title:'Ищем игроков в команду (Москва)',author:'Волки Севера',tag:'Команды',replies:[{a:'Vlad_77',t:'Какой возраст и график? Хочу присоединиться.'}]},
+ {id:3,title:'Отчёт: «Городской штурм» 16 ноября',author:'Max',tag:'Отчёты',replies:[]},
+ {id:4,title:'Как правильно хронографить привод?',author:'Ural_Bear',tag:'Технический раздел',replies:[{a:'Alpha',t:'Шар 0.20 г, 5 замеров, берём среднее. Лимит — по правилам полигона.'}]}
+];
+const PLAYERS=[
+ {n:'Волк_Alpha',team:'Волки Севера',pts:3120,g:96},{n:'Shadow',team:'Тень',pts:2980,g:88},{n:'Dmitry_K',team:'Красный Рубеж',pts:2745,g:81},
+ {n:'Vlad_77',team:'Каскад',pts:2490,g:77},{n:'Max',team:'Альфа-14',pts:2310,g:70},{n:'Ural_Bear',team:'Каскад',pts:2105,g:64},
+ {n:'Фантом',team:'Гридень',pts:1890,g:58},{n:'Сокол',team:'Волки Севера',pts:1760,g:55}
+];
+const RULES=[
+ ['Защита обязательна','На игре обязательны защитные очки или полнолицевая маска. Снимать защиту в игровой зоне запрещено.'],
+ ['Лимит энергии','Для AEG — до 1,5 Дж (около 120 м/с с шаром 0,20 г); для снайперских — до 3 Дж при минимальной дистанции 30 м.'],
+ ['Честная игра','Попадание нужно признавать. Нечестная игра приводит к удалению с полигона без возврата стоимости.'],
+ ['Безопасность и алкоголь','Алкоголь и любые вещества на территории полигона запрещены. Оружие вне игры — с пустым магазином и в чехле.'],
+ ['Возраст игроков','Участники от 18 лет. С 14 лет — только в сопровождении взрослого и с письменного согласия.'],
+ ['Правила Барахолки','Запрещена продажа реального оружия и боеприпасов. Модерация вправе удалять объявления без предупреждения.']
+];
+const ROUTES={'':'home','shop':'shop','games':'games','teams':'teams','fields':'fields','market':'market','media':'media','forum':'forum','rating':'rating','rules':'rules'};
+
+/* ============ STATE ============ */
+const S={
+  user:store.get('user',null), cart:store.get('cart',{}), regs:store.get('regs',{}), joined:store.get('joined',{}),
+  games:store.get('games',GAMES), teams:store.get('teams',TEAMS), listings:store.get('listings',LISTINGS0), forum:store.get('forum',FORUM0)
+};
+const save=k=>store.set(k,S[k]);
+
+/* ============ UI HELPERS ============ */
+function toast(msg,ok){const t=document.createElement('div');t.className='toast'+(ok?' ok':'');t.textContent=msg;$('#toasts').appendChild(t);setTimeout(()=>{t.style.opacity=0;t.style.transition='.3s';setTimeout(()=>t.remove(),300)},2600)}
+function openModal(html,wide){const m=$('#modal');m.className='modal'+(wide?' wide':'');m.innerHTML='<button class="x" data-act="close" aria-label="Закрыть">✕</button>'+html;$('#ov').classList.add('show');document.body.style.overflow='hidden';const f=$('input,select,textarea',m);if(f&&!wide)setTimeout(()=>f.focus(),50)}
+function closeModal(){$('#ov').classList.remove('show');document.body.style.overflow='';lbIndex=null}
+function formModal({title,sub,fields,submit,onSubmit}){
+  const fh=fields.map(f=>{
+    let ctl;
+    if(f.type==='select')ctl=`<select class="sel" name="${f.name}">${f.options.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`;
+    else if(f.type==='textarea')ctl=`<textarea class="inp" name="${f.name}" placeholder="${esc(f.ph||'')}"></textarea>`;
+    else ctl=`<input class="inp" name="${f.name}" type="${f.type||'text'}" placeholder="${esc(f.ph||'')}" value="${esc(f.value||'')}" autocomplete="off">`;
+    return `<div class="field" data-f="${f.name}"><label>${f.label}</label>${ctl}<div class="em"></div></div>`}).join('');
+  openModal(`<h3>${title}</h3>${sub?`<p class="sub">${sub}</p>`:'<div style="height:14px"></div>'}<form novalidate>${fh}<button class="btn-red" type="submit">${submit}</button></form>`);
+  const form=$('#modal form');
+  form.addEventListener('submit',e=>{
+    e.preventDefault();let ok=true;const vals={};
+    fields.forEach(f=>{
+      const el=form.elements[f.name];const v=el.value.trim();vals[f.name]=v;const box=$(`[data-f="${f.name}"]`,form);let msg='';
+      if(f.req!==false&&!v)msg='Заполните это поле';
+      else if(f.min&&v.length<f.min)msg=`Минимум ${f.min} символов`;
+      else if(f.re&&v&&!f.re.test(v))msg=f.reMsg||'Неверный формат';
+      box.classList.toggle('err',!!msg);$('.em',box).textContent=msg;if(msg)ok=false});
+    if(!ok){const bad=$('.field.err input,.field.err textarea',form);bad&&bad.focus();return}
+    if(onSubmit(vals)!==false)closeModal();
+  });
+  $$('input,textarea',form).forEach(i=>i.addEventListener('input',()=>i.closest('.field').classList.remove('err')));
+}
+function needLogin(msg){toast(msg||'Сначала войдите в аккаунт');loginModal();return false}
+
+/* ============ AUTH ============ */
+function loginModal(){
+  formModal({title:'Вход в хаб',sub:'Войдите или создайте аккаунт автоматически.',submit:'Войти →',fields:[
+    {name:'nick',label:'Позывной',ph:'Например, Shadow',min:3},
+    {name:'email',label:'Email',type:'email',ph:'you@mail.ru',re:/^[^\s@]+@[^\s@]+\.[^\s@]+$/,reMsg:'Введите корректный email'},
+    {name:'pass',label:'Пароль',type:'password',ph:'Не менее 6 символов',min:6}],
+    onSubmit:v=>{S.user={nick:v.nick,email:v.email};store.set('user',S.user);updateUser();toast('Добро пожаловать, '+v.nick+'!',true);route()}});
+}
+function updateUser(){const b=$('#loginBtn');if(S.user){b.innerHTML='<i class="fa-solid fa-user"></i> '+esc(S.user.nick);b.dataset.act='profile'}else{b.textContent='Войти';b.dataset.act='login'}}
+function profileModal(){
+  const myRegs=S.games.filter(g=>S.regs[g.id]);
+  openModal(`<h3>${esc(S.user.nick)}</h3><p class="sub">${esc(S.user.email)}</p>
+   <h4 style="font-size:18px;margin-bottom:8px">Мои записи на игры</h4>
+   ${myRegs.length?myRegs.map(g=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)">${g.day} ${g.mon} · <b>${esc(g.title)}</b></div>`).join(''):'<p class="sub">Вы пока не записаны ни на одну игру.</p>'}
+   <button class="btn-ghost" style="width:100%;margin-top:18px" data-act="logout"><i class="fa-solid fa-right-from-bracket"></i> Выйти</button>`);
+}
+
+/* ============ CART ============ */
+const cartCount=()=>Object.values(S.cart).reduce((a,b)=>a+b,0);
+function saveCart(){store.set('cart',S.cart);renderCart()}
+function renderCart(){
+  const n=cartCount(),b=$('#cartBadge');b.style.display=n?'grid':'none';b.textContent=n;
+  const ids=Object.keys(S.cart);let total=0;
+  $('#cartItems').innerHTML=ids.length?ids.map(id=>{const p=PRODUCTS.find(x=>x.id==id);if(!p)return'';const q=S.cart[id];total+=p.price*q;
+    return `<div class="ci"><div class="th" style="background:hsl(${p.hue},35%,22%)"><i class="fa-solid ${p.ic}"></i></div>
+    <div class="nm">${esc(p.name)}<div class="qty"><button data-act="dec" data-id="${id}">−</button><b>${q}</b><button data-act="inc" data-id="${id}">+</button></div></div>
+    <div style="text-align:right"><b style="font-family:var(--head)">${fmt(p.price*q)}</b><br><button data-act="rm" data-id="${id}" style="background:none;border:0;color:var(--muted);margin-top:6px" aria-label="Удалить"><i class="fa-solid fa-trash"></i></button></div></div>`}).join(''):'<div class="empty" style="margin-top:20px">Корзина пуста<br><a href="#/shop" data-act="cart-close" style="color:var(--red);border-bottom:1px solid">Перейти в магазин</a></div>';
+  $('#cartTotal').innerHTML=ids.length?`<div class="trow"><span>Итого</span><span>${fmt(total)}</span></div><button class="btn-red" style="width:100%;justify-content:center" data-act="checkout">Оформить заказ</button>`:'';
+}
+function cartOpen(){$('#drawer').classList.add('show');$('#scrim').classList.add('show');$('#drawer').setAttribute('aria-hidden','false')}
+function cartClose(){$('#drawer').classList.remove('show');$('#scrim').classList.remove('show');$('#drawer').setAttribute('aria-hidden','true')}
+function checkout(){
+  if(!S.user)return needLogin('Войдите, чтобы оформить заказ');
+  formModal({title:'Оформление заказа',sub:'Сумма: '+fmt(Object.keys(S.cart).reduce((a,id)=>a+PRODUCTS.find(p=>p.id==id).price*S.cart[id],0)),submit:'Подтвердить заказ',fields:[
+    {name:'name',label:'Имя',min:2,value:S.user.nick},
+    {name:'phone',label:'Телефон',ph:'+7 900 000-00-00',re:/^[\d\s+()-]{10,}$/,reMsg:'Введите корректный номер'},
+    {name:'addr',label:'Адрес доставки',ph:'Город, улица, дом',min:5}],
+    onSubmit:()=>{S.cart={};saveCart();cartClose();toast('Заказ оформлен! Менеджер свяжется с вами.',true)}});
+}
+
+/* ============ VIEWS ============ */
+const SOLDIER=`<svg class="soldier" viewBox="0 0 520 600" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+<defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3b3a"/><stop offset="1" stop-color="#101011"/></linearGradient>
+<linearGradient id="rim" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#d92b34" stop-opacity=".7"/><stop offset=".25" stop-color="#d92b34" stop-opacity="0"/></linearGradient></defs>
+<path d="M30 600C40 470 90 400 170 370L330 360C430 380 490 450 510 600Z" fill="url(#sg)"/>
+<path d="M300 365C400 380 480 450 505 600L520 600 520 380Z" fill="url(#rim)"/>
+<path d="M175 372c-5-40 10-70 40-85l100 0c30 15 45 45 40 85-40 25-140 25-180 0Z" fill="#202122"/>
+<path d="M170 215C165 120 220 60 300 60c70 0 125 55 125 140l-8 80c-10 40-50 70-110 70-70 0-130-40-137-135Z" fill="url(#sg)"/>
+<path d="M165 210C160 110 220 55 305 55c75 0 130 55 128 140l-10 5C415 120 370 78 300 80c-70 0-115 45-125 130Z" fill="#161617"/>
+<path d="M170 190l140 20 6 55-130-5Z" fill="#050506" stroke="#444" stroke-width="3"/>
+<path d="M180 195l120 18" stroke="#8a8a8a" stroke-width="2" opacity=".5"/>
+<path d="M200 280c40 25 100 25 140 0l-5 55c-40 22-90 22-132 0Z" fill="#0a0a0b"/>
+<rect x="305" y="420" width="260" height="46" rx="8" transform="rotate(32 305 420)" fill="#0e0e0f" stroke="#2d2d2f" stroke-width="3"/>
+<rect x="200" y="450" width="110" height="60" rx="14" fill="#18181a" stroke="#2d2d2f" stroke-width="3"/>
+<circle cx="415" cy="380" r="0"/>
+<rect x="160" y="400" width="90" height="34" rx="6" transform="rotate(32 160 400)" fill="#111"/>
+</svg>`;
+const TREES=`<svg class="trees" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true"><g fill="#0b0b0c">${[40,110,180,260,330,420,500,570].map((x,i)=>`<path d="M${x} 400 ${x+14} ${160+(i%3)*40} ${x+28} 400Z"/><path d="M${x-18} 330 ${x+14} ${130+(i%3)*40} ${x+46} 330Z"/>`).join('')}</g></svg>`;
+const statIcons=['fa-users','fa-people-group','fa-map-location-dot','fa-calendar-check'];
+
+function viewHome(){
+  const up=S.games.slice(0,3);
+  const secs=[['shop','Магазин','Снаряжение и расходники','fa-cart-shopping'],['teams','Команды','Найди своих','fa-shield-halved'],['fields','Полигоны','Карта площадок','fa-location-dot'],['market','Барахолка','Купля и продажа','fa-tag'],['media','Медиа','Фото и видео','fa-circle-play'],['forum','Форум','Обсуждения','fa-comments'],['rating','Рейтинг','Лучшие игроки','fa-star'],['rules','Правила','Безопасность прежде всего','fa-file-circle-check']];
+  return `<div class="view">
+  <div class="frame">
+   <section class="hero"><div class="glare"></div>${TREES}${SOLDIER}<div class="fog"></div>
+    <div class="copy"><div class="eyebrow">Страйкбол хаб</div>
+     <h1>ТВОЯ ТОЧКА<span>СБОРА.</span></h1>
+     <p class="lead">Покупай снаряжение, находи игры, собирай команду и общайся с сообществом — всё в одном месте.</p>
+     <div class="cta"><a href="#/shop" class="btn-red">Перейти в магазин <i class="fa-solid fa-arrow-right"></i></a><a href="#/games" class="btn-link">Смотреть игры <i class="fa-solid fa-caret-right"></i></a></div></div>
+    <div class="bar"></div></section>
+   <section class="stats">
+    ${[[12400,'участников','+'],[86,'команд',''],[34,'полигона',''],[18,'игр в месяц','']].map((s,i)=>`<div class="stat"><div class="n"><i class="fa-solid ${statIcons[i]}"></i><span data-count="${s[0]}" data-suf="${s[2]}">0</span></div><div class="l">${s[1]}</div></div>`).join('')}
+   </section></div>
+  <div class="cols">
+   <section class="panel"><h2 class="ph">Ближайшие игры</h2>
+    ${up.map(gameRow).join('')}
+    <a href="#/games" class="btn-ghost" style="width:100%;margin-top:6px;font-size:20px;padding:14px">Все игры <i class="fa-solid fa-arrow-right"></i></a></section>
+   <section class="panel"><h2 class="ph">Популярные разделы</h2>
+    <div class="sec-grid">${secs.map(s=>`<a class="sec-card" href="#/${s[0]}"><div><h3>${s[1]}</h3><p>${s[2]}</p></div><i class="fa-solid ${s[3]}"></i></a>`).join('')}</div></section>
+  </div></div>`;
+}
+function gameRow(g){const left=g.total-g.taken;
+  return `<div class="game-row" data-act="game-open" data-id="${g.id}"><div class="date"><b>${g.day}</b><span>${g.mon}</span></div>
+  <div class="ginfo"><h4>${esc(g.title)}</h4><p>${g.time} · ${esc(g.place)}</p></div>
+  <div class="seats ${left<=0?'full':''}">${left>0?left+' мест':'Мест нет'}</div></div>`}
+
+function viewShop(){
+  const cats=['Все',...new Set(PRODUCTS.map(p=>p.cat))];
+  return `<div class="view"><div class="page-head"><div><h2>Магазин <em>/</em> снаряжение</h2><p>Приводы, защита, экипировка и расходники</p></div></div>
+  <div class="toolbar"><input class="inp search" id="q" placeholder="Поиск по товарам…" aria-label="Поиск">
+   <select class="sel" id="sort"><option value="pop">Сначала популярные</option><option value="asc">Цена ↑</option><option value="desc">Цена ↓</option></select></div>
+  <div class="chips" id="chips" style="margin-bottom:20px">${cats.map((c,i)=>`<button class="chip ${i?'':'on'}" data-cat="${c}">${c}</button>`).join('')}</div>
+  <div class="cards" id="list"></div></div>`;
+}
+function mountShop(){
+  let cat='Все';const upd=()=>{
+    const q=$('#q').value.toLowerCase(),s=$('#sort').value;
+    let arr=PRODUCTS.filter(p=>(cat==='Все'||p.cat===cat)&&p.name.toLowerCase().includes(q));
+    if(s==='asc')arr.sort((a,b)=>a.price-b.price);else if(s==='desc')arr.sort((a,b)=>b.price-a.price);else arr.sort((a,b)=>(b.hit||0)-(a.hit||0));
+    $('#list').innerHTML=arr.length?arr.map(p=>`<article class="card"><div class="img" style="background:linear-gradient(135deg,hsl(${p.hue},30%,20%),#111)"><i class="fa-solid ${p.ic}"></i><span class="tag">${p.cat}</span>${p.hit?'<span class="pill red" style="position:absolute;top:10px;right:10px">Хит</span>':''}</div>
+    <div class="body"><h3>${esc(p.name)}</h3><div class="foot"><span class="price">${fmt(p.price)}</span><button class="btn-red btn-sm" data-act="add" data-id="${p.id}"><i class="fa-solid fa-cart-plus"></i> В корзину</button></div></div></article>`).join(''):'<div class="empty">Ничего не найдено</div>'};
+  $('#q').oninput=upd;$('#sort').onchange=upd;
+  $('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;cat=b.dataset.cat;$$('.chip',$('#chips')).forEach(c=>c.classList.toggle('on',c===b));upd()};
+  upd();
+}
+
+function viewGames(){
+  const types=['Все',...new Set(GAMES.map(g=>g.type))];
+  return `<div class="view"><div class="page-head"><div><h2>Игры <em>/</em> расписание</h2><p>Записывайся на ближайшие игры и сражайся</p></div></div>
+  <div class="toolbar"><div class="chips" id="chips">${types.map((c,i)=>`<button class="chip ${i?'':'on'}" data-cat="${c}">${c}</button>`).join('')}</div>
+   <select class="sel" id="city" style="margin-left:auto"><option>Все города</option>${[...new Set(GAMES.map(g=>g.city))].map(c=>`<option>${c}</option>`).join('')}</select></div>
+  <div class="cards" id="list"></div></div>`;
+}
+function mountGames(){
+  let t='Все';const upd=()=>{const c=$('#city').value;
+    const arr=S.games.filter(g=>(t==='Все'||g.type===t)&&(c==='Все города'||g.city===c));
+    $('#list').innerHTML=arr.length?arr.map(g=>{const left=g.total-g.taken,pc=Math.round(g.taken/g.total*100),reg=S.regs[g.id];
+     return `<article class="card"><div class="body" style="gap:10px"><div style="display:flex;gap:14px;align-items:center"><div class="date" style="width:64px"><b>${g.day}</b><span>${g.mon}</span></div><div><span class="pill">${g.type}</span><h3 style="margin-top:6px">${esc(g.title)}</h3></div></div>
+     <div class="meta"><i class="fa-regular fa-clock"></i> ${g.time} · <i class="fa-solid fa-location-dot"></i> ${esc(g.place)}, ${g.city}</div>
+     <div class="progress"><i style="width:${pc}%"></i></div><div class="meta">${left>0?`Осталось ${left} из ${g.total} мест`:'Мест нет'}</div>
+     <div class="foot"><span class="price">${fmt(g.price)}</span>${reg?`<button class="btn-ghost btn-sm" data-act="unreg" data-id="${g.id}"><i class="fa-solid fa-check"></i> Вы записаны</button>`:`<button class="btn-red btn-sm" ${left<=0?'disabled style="opacity:.4;pointer-events:none"':''} data-act="reg" data-id="${g.id}">Записаться</button>`}</div></div></article>`}).join(''):'<div class="empty">Игр по выбранным фильтрам нет</div>'};
+  $('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;t=b.dataset.cat;$$('.chip').forEach(c=>c.classList.toggle('on',c===b));upd()};
+  $('#city').onchange=upd;upd();window._updGames=upd;
+}
+function gameDetail(id){const g=S.games.find(x=>x.id==id);const left=g.total-g.taken;
+  openModal(`<span class="pill red">${g.type}</span><h3 style="margin-top:8px">${esc(g.title)}</h3><p class="sub">${g.day} ${g.mon} · ${g.time} · ${esc(g.place)}, ${g.city}</p><p style="font-size:17px;margin-bottom:16px">${esc(g.desc)}</p>
+  <div class="progress"><i style="width:${Math.round(g.taken/g.total*100)}%"></i></div><p class="sub" style="margin-top:6px">${left>0?'Свободно мест: '+left:'Мест нет'} · Взнос ${fmt(g.price)}</p>
+  ${S.regs[g.id]?'<button class="btn-ghost" style="width:100%" disabled>Вы уже записаны</button>':`<button class="btn-red" ${left<=0?'disabled style="opacity:.4"':''} data-act="reg" data-id="${g.id}">Записаться</button>`}`)}
+function regGame(id){
+  if(!S.user)return needLogin('Войдите, чтобы записаться на игру');
+  const g=S.games.find(x=>x.id==id);
+  formModal({title:'Запись на игру',sub:`${esc(g.title)} · ${g.day} ${g.mon}, ${g.time}`,submit:'Подтвердить запись',fields:[
+   {name:'name',label:'Имя и позывной',min:2,value:S.user.nick},
+   {name:'phone',label:'Телефон',ph:'+7 900 000-00-00',re:/^[\d\s+()-]{10,}$/,reMsg:'Введите корректный номер'},
+   {name:'role',label:'Роль',type:'select',options:['Штурмовик','Снайпер','Поддержка','Медик'],req:false}],
+   onSubmit:()=>{g.taken++;S.regs[id]=1;save('games');store.set('regs',S.regs);toast('Вы записаны на «'+g.title+'»',true);route()}});
+}
+
+function viewTeams(){return `<div class="view"><div class="page-head"><div><h2>Команды <em>/</em> найди своих</h2><p>Вступай в команду или создай свою</p></div><button class="btn-red btn-sm" data-act="new-team"><i class="fa-solid fa-plus"></i> Создать команду</button></div>
+ <div class="toolbar"><input class="inp search" id="q" placeholder="Поиск по названию или городу…"></div><div class="cards" id="list"></div></div>`}
+function mountTeams(){
+  const upd=()=>{const q=$('#q').value.toLowerCase();const arr=[...S.teams].filter(t=>(t.name+t.city).toLowerCase().includes(q)).sort((a,b)=>b.rating-a.rating);
+   $('#list').innerHTML=arr.length?arr.map(t=>{const j=S.joined[t.id];return `<article class="card"><div class="img" style="height:110px;background:linear-gradient(135deg,hsl(${(t.id*53)%360},40%,22%),#111)"><i class="fa-solid fa-shield-halved"></i></div><div class="body"><h3>${esc(t.name)}</h3><div class="meta"><i class="fa-solid fa-location-dot"></i> ${esc(t.city)}</div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="pill"><i class="fa-solid fa-users"></i> ${t.members+(j?1:0)}</span><span class="pill"><i class="fa-solid fa-trophy"></i> ${t.wins} побед</span><span class="pill red">${t.rating}</span></div>
+   <div class="foot"><span></span><button class="${j?'btn-ghost':'btn-red'} btn-sm" data-act="join" data-id="${t.id}">${j?'<i class="fa-solid fa-check"></i> В команде':'Вступить'}</button></div></div></article>`}).join(''):'<div class="empty">Команды не найдены</div>'};
+  $('#q').oninput=upd;upd();
+}
+
+function viewFields(){return `<div class="view"><div class="page-head"><div><h2>Полигоны <em>/</em> карта площадок</h2><p>Нажмите на метку, чтобы увидеть детали</p></div></div>
+ <div class="mapbox" id="map">${FIELDS.map(f=>`<button class="pin" style="left:${f.x}%;top:${f.y}%" data-act="pin" data-id="${f.id}" aria-label="${esc(f.name)}"><i class="fa-solid fa-location-dot"></i><span>${esc(f.name)}</span></button>`).join('')}</div>
+ <div class="toolbar"><div class="chips" id="chips">${['Все','Лес','Промзона','CQB'].map((c,i)=>`<button class="chip ${i?'':'on'}" data-cat="${c}">${c}</button>`).join('')}</div></div><div class="cards" id="list"></div></div>`}
+function mountFields(){
+  let t='Все';const upd=()=>{const arr=FIELDS.filter(f=>t==='Все'||f.type===t);
+   $('#list').innerHTML=arr.map(f=>`<article class="card" id="f${f.id}"><div class="body"><div style="display:flex;justify-content:space-between;align-items:center"><span class="pill">${f.type}</span><span style="color:#f5c542"><i class="fa-solid fa-star"></i> ${f.rating}</span></div><h3>${esc(f.name)}</h3><div class="meta"><i class="fa-solid fa-location-dot"></i> ${f.city}</div><p class="meta">${esc(f.about)}</p>
+   <div class="foot"><span class="price">${fmt(f.price)}<small> / игра</small></span><button class="btn-ghost btn-sm" data-act="route-field" data-id="${f.id}">Маршрут</button></div></div></article>`).join('')||'<div class="empty">Нет полигонов</div>';
+   $$('.pin').forEach(p=>p.style.display=(t==='Все'||FIELDS.find(f=>f.id==p.dataset.id).type===t)?'':'none')};
+  $('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;t=b.dataset.cat;$$('.chip').forEach(c=>c.classList.toggle('on',c===b));upd()};upd();
+}
+
+function viewMarket(){return `<div class="view"><div class="page-head"><div><h2>Барахолка <em>/</em> купля и продажа</h2><p>Объявления от игроков. Продажа настоящего оружия запрещена.</p></div><button class="btn-red btn-sm" data-act="new-listing"><i class="fa-solid fa-plus"></i> Подать объявление</button></div>
+ <div class="toolbar"><input class="inp search" id="q" placeholder="Поиск объявлений…"><select class="sel" id="cat"><option>Все категории</option>${['Приводы','Защита','Экипировка','Аксессуары'].map(c=>`<option>${c}</option>`).join('')}</select></div><div class="cards" id="list"></div></div>`}
+function mountMarket(){
+  const upd=()=>{const q=$('#q').value.toLowerCase(),c=$('#cat').value;const arr=S.listings.filter(l=>(c==='Все категории'||l.cat===c)&&l.title.toLowerCase().includes(q));
+   $('#list').innerHTML=arr.length?arr.map(l=>`<article class="card"><div class="body"><div style="display:flex;justify-content:space-between"><span class="pill">${l.cat}</span>${l.own?'<span class="pill ok">Моё</span>':''}</div><h3>${esc(l.title)}</h3><div class="meta"><i class="fa-solid fa-user"></i> ${esc(l.seller)} · <i class="fa-solid fa-location-dot"></i> ${esc(l.city)}</div>
+   <div class="foot"><span class="price">${fmt(l.price)}</span><div style="display:flex;gap:6px">${l.own?`<button class="btn-ghost btn-sm" data-act="del-listing" data-id="${l.id}" aria-label="Удалить"><i class="fa-solid fa-trash"></i></button>`:''}<button class="btn-red btn-sm" data-act="contact" data-id="${l.id}">Связаться</button></div></div></div></article>`).join(''):'<div class="empty">Объявлений не найдено</div>'};
+  $('#q').oninput=upd;$('#cat').onchange=upd;upd();window._updMarket=upd;
+}
+
+let lbIndex=null;
+function viewMedia(){return `<div class="view"><div class="page-head"><div><h2>Медиа <em>/</em> фото и видео</h2><p>Лучшие моменты с игр</p></div></div>
+ <div class="toolbar"><div class="chips" id="chips">${[['all','Всё'],['photo','Фото'],['video','Видео']].map((c,i)=>`<button class="chip ${i?'':'on'}" data-cat="${c[0]}">${c[1]}</button>`).join('')}</div></div><div class="mgrid" id="list"></div></div>`}
+function mountMedia(){
+  let t='all';const upd=()=>{$('#list').innerHTML=MEDIA.map((m,i)=>({m,i})).filter(x=>t==='all'||x.m.k===t).map(({m,i})=>`<button class="mtile" data-act="media-open" data-id="${i}" style="background:linear-gradient(135deg,hsl(${m.h},40%,24%),#0d0d0f)"><i class="fa-solid ${m.k==='video'?'fa-circle-play':'fa-image'}"></i><div class="cap">${esc(m.t)}</div></button>`).join('')};
+  $('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;t=b.dataset.cat;$$('.chip').forEach(c=>c.classList.toggle('on',c===b));upd()};upd();
+}
+function lightbox(i){lbIndex=(i+MEDIA.length)%MEDIA.length;const m=MEDIA[lbIndex];
+  openModal(`<h3>${esc(m.t)}</h3><p class="sub">${m.k==='video'?'Видео':'Фото'} · ${lbIndex+1} из ${MEDIA.length}</p><div class="lb-body" style="background:linear-gradient(135deg,hsl(${m.h},40%,26%),#0d0d0f)"><i class="fa-solid ${m.k==='video'?'fa-circle-play':'fa-image'}"></i>
+  <button class="lb-nav" style="left:0" data-act="lb-prev" aria-label="Назад"><i class="fa-solid fa-chevron-left"></i></button><button class="lb-nav" style="right:0" data-act="lb-next" aria-label="Вперёд"><i class="fa-solid fa-chevron-right"></i></button></div>`,true)}
+
+let topicOpen=null;
+function viewForum(){
+  if(topicOpen){const t=S.forum.find(x=>x.id==topicOpen);if(t)return `<div class="view"><button class="btn-ghost btn-sm" data-act="forum-back" style="margin-bottom:16px"><i class="fa-solid fa-arrow-left"></i> К темам</button>
+  <div class="page-head"><div><span class="pill red">${esc(t.tag)}</span><h2 style="font-size:clamp(28px,4vw,42px);margin-top:8px">${esc(t.title)}</h2></div></div>
+  <div class="msg"><div class="ava">${esc(t.author[0])}</div><div><b>${esc(t.author)}</b><small>автор темы</small></div></div>
+  ${t.replies.map(r=>`<div class="msg"><div class="ava">${esc(r.a[0].toUpperCase())}</div><div><b>${esc(r.a)}</b><p>${esc(r.t)}</p></div></div>`).join('')}
+  <form id="rf" style="margin-top:18px"><div class="field"><label>Ваш ответ</label><textarea class="inp" id="rt" placeholder="Напишите сообщение…"></textarea><div class="em">Введите сообщение</div></div><button class="btn-red btn-sm" type="submit">Отправить</button></form></div>`}
+  return `<div class="view"><div class="page-head"><div><h2>Форум <em>/</em> обсуждения</h2><p>Вопросы, отчёты и общение</p></div><button class="btn-red btn-sm" data-act="forum-new"><i class="fa-solid fa-plus"></i> Новая тема</button></div>
+  <div class="toolbar"><input class="inp search" id="q" placeholder="Поиск по темам…"></div><div id="list"></div></div>`;
+}
+function mountForum(){
+  if(topicOpen){const f=$('#rf');if(!f)return;f.onsubmit=e=>{e.preventDefault();if(!S.user)return needLogin('Войдите, чтобы отвечать');const v=$('#rt').value.trim();const box=$('#rt').closest('.field');if(!v){box.classList.add('err');return}
+    S.forum.find(x=>x.id==topicOpen).replies.push({a:S.user.nick,t:v});save('forum');toast('Ответ опубликован',true);route()};$('#rt').oninput=()=>$('#rt').closest('.field').classList.remove('err');return}
+  const upd=()=>{const q=$('#q').value.toLowerCase();const arr=S.forum.filter(t=>t.title.toLowerCase().includes(q));
+   $('#list').innerHTML=arr.length?arr.map(t=>`<div class="topic" data-act="forum-open" data-id="${t.id}"><div class="ava">${esc(t.author[0])}</div><div><h3>${esc(t.title)}</h3><div class="meta" style="color:var(--muted);font-size:15px">${esc(t.author)} · <span class="pill">${esc(t.tag)}</span></div></div><div class="cnt">${t.replies.length}<small>ответов</small></div></div>`).join(''):'<div class="empty">Тем не найдено</div>'};
+  $('#q').oninput=upd;upd();
+}
+
+function viewRating(){return `<div class="view"><div class="page-head"><div><h2>Рейтинг <em>/</em> лучшие</h2><p>Очки начисляются за участие и победы в играх</p></div></div>
+ <div class="toolbar"><div class="chips" id="chips"><button class="chip on" data-cat="p">Игроки</button><button class="chip" data-cat="t">Команды</button></div></div><div class="tblwrap" id="list"></div></div>`}
+function mountRating(){
+  const upd=t=>{$('#list').innerHTML=t==='p'?`<table class="tbl"><tr><th>#</th><th>Игрок</th><th>Команда</th><th>Игр</th><th>Очки</th></tr>${PLAYERS.map((p,i)=>`<tr><td class="rk">${i+1}</td><td><b>${esc(p.n)}</b></td><td>${esc(p.team)}</td><td>${p.g}</td><td><b style="font-family:var(--head);font-size:19px">${p.pts}</b></td></tr>`).join('')}</table>`
+   :`<table class="tbl"><tr><th>#</th><th>Команда</th><th>Город</th><th>Побед</th><th>Очки</th></tr>${[...S.teams].sort((a,b)=>b.rating-a.rating).map((p,i)=>`<tr><td class="rk">${i+1}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.city)}</td><td>${p.wins}</td><td><b style="font-family:var(--head);font-size:19px">${p.rating}</b></td></tr>`).join('')}</table>`};
+  $('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;$$('.chip').forEach(c=>c.classList.toggle('on',c===b));upd(b.dataset.cat)};upd('p');
+}
+
+function viewRules(){return `<div class="view"><div class="page-head"><div><h2>Правила <em>/</em> безопасность прежде всего</h2><p>Обязательны для всех участников хаба и игр</p></div></div>
+ <div style="max-width:860px">${RULES.map((r,i)=>`<div class="acc"><button data-act="acc" aria-expanded="false"><span>${i+1}. ${r[0]}</span><i class="fa-solid fa-chevron-down"></i></button><div class="ab"><div>${r[1]}</div></div></div>`).join('')}</div></div>`}
+
+const VIEWS={home:[viewHome,()=>animateCounts()],shop:[viewShop,mountShop],games:[viewGames,mountGames],teams:[viewTeams,mountTeams],fields:[viewFields,mountFields],market:[viewMarket,mountMarket],media:[viewMedia,mountMedia],forum:[viewForum,mountForum],rating:[viewRating,mountRating],rules:[viewRules,null]};
+
+function animateCounts(){
+  $$('[data-count]').forEach(el=>{const end=+el.dataset.count,suf=el.dataset.suf,t0=performance.now(),d=1200;
+   const step=t=>{const p=Math.min((t-t0)/d,1),v=Math.round(end*(1-Math.pow(1-p,3)));el.textContent=v.toLocaleString('ru-RU').replace(/\u00a0/g,' ')+(p===1?suf:'');if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)});
+}
+
+/* ============ ROUTER ============ */
+let lastRoute=null;
+function route(){
+  const h=(location.hash.replace(/^#\/?/,'')||'').split('/')[0];
+  const name=ROUTES[h]!==undefined?ROUTES[h]:'home';
+  if(lastRoute!==name){topicOpen=null;window.scrollTo({top:0})}
+  lastRoute=name;
+  const [v,m]=VIEWS[name];
+  $('#app').innerHTML=v();if(m)m();
+  $$('#nav a').forEach(a=>a.classList.toggle('active',a.dataset.r===name));
+  $('#nav').classList.remove('open');
+  document.title=(name==='home'?'':$$('#nav a').find(a=>a.dataset.r===name)?.textContent+' — ')+'СТРАЙБОЛ ХАБ';
+}
+window.addEventListener('hashchange',route);
+
+/* ============ EVENTS ============ */
+document.addEventListener('click',e=>{
+  if(e.target===$('#ov')){closeModal();return}
+  if(e.target===$('#scrim')){cartClose();return}
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const a=el.dataset.act,id=el.dataset.id;
+  switch(a){
+   case'burger':$('#nav').classList.toggle('open');break;
+   case'login':loginModal();break;
+   case'profile':profileModal();break;
+   case'logout':S.user=null;store.set('user',null);updateUser();closeModal();toast('Вы вышли из аккаунта');break;
+   case'close':closeModal();break;
+   case'cart-open':renderCart();cartOpen();break;
+   case'cart-close':cartClose();break;
+   case'add':{S.cart[id]=(S.cart[id]||0)+1;saveCart();toast('Добавлено в корзину',true);break}
+   case'inc':S.cart[id]++;saveCart();break;
+   case'dec':if(--S.cart[id]<=0)delete S.cart[id];saveCart();break;
+   case'rm':delete S.cart[id];saveCart();break;
+   case'checkout':checkout();break;
+   case'game-open':gameDetail(id);break;
+   case'reg':regGame(id);break;
+   case'unreg':{const g=S.games.find(x=>x.id==id);delete S.regs[id];g.taken=Math.max(0,g.taken-1);save('games');store.set('regs',S.regs);toast('Запись отменена');route();break}
+   case'join':{if(!S.user)return needLogin('Войдите, чтобы вступить в команду');const t=S.teams.find(x=>x.id==id);
+      if(S.joined[id]){delete S.joined[id];toast('Вы покинули «'+t.name+'»')}else{S.joined[id]=1;toast('Вы вступили в «'+t.name+'»',true)}store.set('joined',S.joined);route();break}
+   case'new-team':{if(!S.user)return needLogin();
+      formModal({title:'Создать команду',submit:'Создать',fields:[{name:'name',label:'Название',min:3},{name:'city',label:'Город',min:2}],
+       onSubmit:v=>{S.teams.push({id:Date.now(),name:v.name,city:v.city,members:1,wins:0,rating:1000});save('teams');toast('Команда создана',true);route()}});break}
+   case'pin':{$$('.pin').forEach(p=>p.classList.toggle('on',p===el));$$('.card.hl').forEach(c=>c.classList.remove('hl'));const c=$('#f'+id);if(c){c.classList.add('hl');c.scrollIntoView({behavior:'smooth',block:'center'})}break}
+   case'route-field':{const f=FIELDS.find(x=>x.id==id);window.open('https://yandex.ru/maps/?text='+encodeURIComponent('Полигон '+f.name+' '+f.city),'_blank');break}
+   case'new-listing':{if(!S.user)return needLogin();
+      formModal({title:'Новое объявление',submit:'Опубликовать',fields:[{name:'title',label:'Заголовок',min:5,ph:'Что продаёте?'},{name:'price',label:'Цена, ₽',type:'number',re:/^\d+$/,reMsg:'Только цифры'},
+       {name:'cat',label:'Категория',type:'select',options:['Приводы','Защита','Экипировка','Аксессуары']},{name:'city',label:'Город',min:2},{name:'phone',label:'Телефон',re:/^[\d\s+()-]{10,}$/,reMsg:'Введите корректный номер'}],
+       onSubmit:v=>{S.listings.unshift({id:Date.now(),title:v.title,price:+v.price,cat:v.cat,city:v.city,seller:S.user.nick,phone:v.phone,own:true});save('listings');toast('Объявление опубликовано',true);route()}});break}
+   case'del-listing':S.listings=S.listings.filter(l=>l.id!=id);save('listings');toast('Объявление удалено');window._updMarket&&window._updMarket();break;
+   case'contact':{const l=S.listings.find(x=>x.id==id);openModal(`<h3>Контакты продавца</h3><p class="sub">${esc(l.title)}</p><div style="font-size:18px;line-height:2"><i class="fa-solid fa-user" style="color:var(--red);width:26px"></i>${esc(l.seller)}<br><i class="fa-solid fa-phone" style="color:var(--red);width:26px"></i><a href="tel:${esc(l.phone.replace(/[^\d+]/g,''))}" style="border-bottom:1px solid var(--red)">${esc(l.phone)}</a></div>`);break}
+   case'media-open':lightbox(+id);break;
+   case'lb-prev':lightbox(lbIndex-1);break;
+   case'lb-next':lightbox(lbIndex+1);break;
+   case'forum-open':topicOpen=+id;route();window.scrollTo({top:0});break;
+   case'forum-back':topicOpen=null;route();break;
+   case'forum-new':{if(!S.user)return needLogin();
+      formModal({title:'Новая тема',submit:'Создать тему',fields:[{name:'title',label:'Заголовок',min:5},{name:'tag',label:'Раздел',type:'select',options:['Снаряжение','Команды','Отчёты','Технический раздел','Общее']}],
+       onSubmit:v=>{const t={id:Date.now(),title:v.title,author:S.user.nick,tag:v.tag,replies:[]};S.forum.unshift(t);save('forum');toast('Тема создана',true);topicOpen=t.id;route()}});break}
+   case'acc':{const acc=el.parentElement,ab=$('.ab',acc),open=!acc.classList.contains('open');
+      $$('.acc.open').forEach(o=>{if(o!==acc){o.classList.remove('open');$('.ab',o).style.maxHeight=0;$('button',o).setAttribute('aria-expanded','false')}});
+      acc.classList.toggle('open',open);ab.style.maxHeight=open?ab.scrollHeight+'px':0;el.setAttribute('aria-expanded',open);break}
+   case'soc':e.preventDefault();toast('Скоро: ссылка на сообщество');break;
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeModal();cartClose()}
+  if(lbIndex!==null&&$('#ov').classList.contains('show')){if(e.key==='ArrowLeft')lightbox(lbIndex-1);if(e.key==='ArrowRight')lightbox(lbIndex+1)}
+});
+
+/* init */
+updateUser();renderCart();route();
+</script>
+</body>
+</html>
