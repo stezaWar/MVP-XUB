@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Страйбол Хаб — MVP</title>
+<meta name="claude:search" content="Презентация MVP проекта «Страйбол Хаб»: веб-платформа сообщества страйболистов. Семь анимированных слайдов: проблема, решение, функции, пользователи, MVP, дорожная карта. Тёмный тактический стиль с красным акцентом.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0f11;--panel:#17181b;--line:#2a2b30;--red:#d92b34;--text:#f2f2f2;--muted:#a3a5ab;--ok:#3fb56b;
+--head:'Oswald','Impact',sans-serif;--body:'Roboto Condensed','Arial Narrow',sans-serif;box-sizing:border-box;
+padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e0f11;--text:#f2f2f2}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--body);
+background-image:radial-gradient(circle at 20% 0,#1c1d22 0,transparent 50%),radial-gradient(circle at 100% 100%,#26121469 0,transparent 45%)}
+h1,h2,h3{font-family:var(--head);text-transform:uppercase;letter-spacing:.5px}
+.deck{position:relative;height:100%;width:100%}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:6vh 8vw;
+opacity:0;visibility:hidden;transform:translateX(60px);transition:opacity .6s,transform .6s,visibility .6s}
+.slide.active{opacity:1;visibility:visible;transform:none}
+.slide.prev{transform:translateX(-60px)}
+.tag{color:var(--red);font-family:var(--head);letter-spacing:4px;font-size:clamp(12px,1.6vw,18px);margin-bottom:14px}
+h2{font-size:clamp(28px,5vw,60px);line-height:1.05;margin-bottom:4vh}
+h2 b,h1 b{color:var(--red)}
+h1{font-size:clamp(48px,11vw,150px);line-height:.95;font-weight:700}
+.sub{color:var(--muted);font-size:clamp(16px,2.2vw,28px);max-width:800px;margin-top:3vh}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--red);padding:22px;border-radius:3px}
+.card .ic{font-size:34px;margin-bottom:10px}
+.card h3{font-size:clamp(18px,2vw,24px);margin-bottom:8px}
+.card p{color:var(--muted);font-size:clamp(14px,1.5vw,18px)}
+.big{font-family:var(--head);font-size:clamp(40px,7vw,90px);color:var(--red);line-height:1}
+/* animations: children of active slide rise in */
+.slide .a{opacity:0;transform:translateY(30px)}
+.slide.active .a{animation:up .7s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--i,0)*.12s + .25s)}
+@keyframes up{to{opacity:1;transform:none}}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--red);transition:width 1.4s .6s}
+.slide.active .bar i{width:var(--w)}
+.pulse{display:inline-block;animation:pulse 2s infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.tl{display:flex;gap:18px;flex-wrap:wrap}
+.tl .card{flex:1 1 200px;border-top-color:var(--line)}
+.tl .done{border-top-color:var(--ok)}
+.tl .now{border-top-color:var(--red)}
+.tl small{font-family:var(--head);letter-spacing:2px;color:var(--red)}
+.done small{color:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:3vh}
+.chip{border:1px solid var(--line);background:var(--panel);padding:8px 16px;border-radius:30px;font-size:clamp(13px,1.5vw,18px)}
+.chip.on{border-color:var(--ok);color:var(--ok)}
+.hud{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;align-items:center;gap:14px;z-index:5}
+.hud button{background:var(--panel);border:1px solid var(--line);color:var(--text);width:44px;height:44px;border-radius:50%;font-size:20px;cursor:pointer}
+.hud button:hover{border-color:var(--red)}
+.dots{display:flex;gap:8px}
+.dots span{width:10px;height:10px;border-radius:50%;background:var(--line);cursor:pointer;transition:.3s}
+.dots span.on{background:var(--red);transform:scale(1.4)}
+.prog{position:fixed;top:0;left:0;height:3px;background:var(--red);width:0;transition:width .5s;z-index:6}
+.num{position:fixed;right:24px;top:calc(18px + env(safe-area-inset-top,0px));font-family:var(--head);color:var(--muted);letter-spacing:2px;z-index:5}
+@media(max-width:640px){.slide{padding:5vh 6vw 12vh;overflow-y:auto;justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){.slide,.slide .a{transition:none;animation:none!important;opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div><div class="num" id="num"></div>
+<main class="deck" id="deck">
+
+<section class="slide active">
+  <div class="tag a" style="--i:0">MVP · 2026</div>
+  <h1 class="a" style="--i:1">Страйбол <b>Хаб</b></h1>
+  <p class="sub a" style="--i:2">Всё для игры. Одно место. Одно сообщество.</p>
+  <div class="chips a" style="--i:3"><span class="chip">Магазин</span><span class="chip">Календарь игр</span><span class="chip">Команды</span><span class="chip">Полигоны</span></div>
+</section>
+
+<section class="slide">
+  <div class="tag a" style="--i:0">ПРОБЛЕМА</div>
+  <h2 class="a" style="--i:1">Сообщество <b>разрознено</b></h2>
+  <div class="grid">
+    <div class="card a" style="--i:2"><div class="ic">🧩</div><h3>Всё в разных местах</h3><p>Анонсы в чатах, снаряжение на досках объявлений, команды в соцсетях.</p></div>
+    <div class="card a" style="--i:3"><div class="ic">🔍</div><h3>Сложно найти игру</h3><p>Нет единого календаря и карты полигонов с актуальными данными.</p></div>
+    <div class="card a" style="--i:4"><div class="ic">🤝</div><h3>Новичкам тяжело</h3><p>Непонятно, с чего начать, где купить и к какой команде присоединиться.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="tag a" style="--i:0">РЕШЕНИЕ</div>
+  <h2 class="a" style="--i:1">Одна платформа — <b>весь страйкбол</b></h2>
+  <p class="sub a" style="--i:2">Веб-платформа сообщества страйболистов: от выбора снаряжения до записи на игру и общения на форуме.</p>
+  <div class="chips a" style="--i:3"><span class="chip on">🛒 Магазин</span><span class="chip on">📅 Игры</span><span class="chip on">👥 Команды</span><span class="chip on">📍 Полигоны</span><span class="chip on">♻️ Барахолка</span><span class="chip on">🎬 Медиа</span><span class="chip on">💬 Форум</span></div>
+</section>
+
+<section class="slide">
+  <div class="tag a" style="--i:0">ФУНКЦИИ MVP</div>
+  <h2 class="a" style="--i:1">Семь модулей в <b>одном интерфейсе</b></h2>
+  <div class="grid">
+    <div class="card a" style="--i:2"><div class="ic">🛒</div><h3>Магазин</h3><p>Каталог снаряжения и корзина.</p></div>
+    <div class="card a" style="--i:3"><div class="ic">📅</div><h3>Календарь игр</h3><p>Анонсы и запись на игры.</p></div>
+    <div class="card a" style="--i:4"><div class="ic">👥</div><h3>Команды</h3><p>Профили отрядов и набор бойцов.</p></div>
+    <div class="card a" style="--i:5"><div class="ic">📍</div><h3>Полигоны</h3><p>Площадки с описанием и контактами.</p></div>
+    <div class="card a" style="--i:6"><div class="ic">♻️</div><h3>Барахолка</h3><p>Продажа и обмен б/у снаряжения.</p></div>
+    <div class="card a" style="--i:7"><div class="ic">💬</div><h3>Медиа и форум</h3><p>Фото, видео и обсуждения.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="tag a" style="--i:0">АУДИТОРИЯ</div>
+  <h2 class="a" style="--i:1">Для кого мы <b>строим</b></h2>
+  <div class="grid">
+    <div class="card a" style="--i:2"><div class="big">01</div><h3>Новички</h3><p>Быстрый вход: что купить, где играть.</p><div class="bar"><i style="--w:85%"></i></div></div>
+    <div class="card a" style="--i:3"><div class="big">02</div><h3>Игроки команд</h3><p>Расписание, состав, общение.</p><div class="bar"><i style="--w:70%"></i></div></div>
+    <div class="card a" style="--i:4"><div class="big">03</div><h3>Организаторы</h3><p>Анонсы игр и привлечение участников.</p><div class="bar"><i style="--w:55%"></i></div></div>
+    <div class="card a" style="--i:5"><div class="big">04</div><h3>Полигоны</h3><p>Видимость и поток игроков.</p><div class="bar"><i style="--w:40%"></i></div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="tag a" style="--i:0">СОСТОЯНИЕ ПРОЕКТА</div>
+  <h2 class="a" style="--i:1">MVP <b>уже работает</b></h2>
+  <div class="grid">
+    <div class="card a" style="--i:2"><div class="big">HTML<br>CSS<br>JS</div><p style="margin-top:12px">Лёгкий стек без сборки — открывается прямо в браузере.</p></div>
+    <div class="card a" style="--i:3"><div class="big"><span class="pulse">7</span></div><h3>Разделов</h3><p>Магазин, игры, команды, полигоны, барахолка, медиа, форум.</p></div>
+    <div class="card a" style="--i:4"><div class="big">📱</div><h3>Адаптивность</h3><p>Работает на десктопе и телефоне, тёмная тактическая тема.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="tag a" style="--i:0">ДОРОЖНАЯ КАРТА</div>
+  <h2 class="a" style="--i:1">Что <b>дальше</b></h2>
+  <div class="tl">
+    <div class="card done a" style="--i:2"><small>ГОТОВО</small><h3>MVP-интерфейс</h3><p>Все разделы и базовая логика.</p></div>
+    <div class="card now a" style="--i:3"><small>СЕЙЧАС</small><h3>Тест с игроками</h3><p>Обратная связь от первых команд.</p></div>
+    <div class="card a" style="--i:4"><small>ДАЛЕЕ</small><h3>Бэкенд и аккаунты</h3><p>Регистрация, база данных, оплата.</p></div>
+    <div class="card a" style="--i:5"><small>ПОТОМ</small><h3>Рост</h3><p>Мобильное приложение, рейтинги, партнёры.</p></div>
+  </div>
+  <p class="sub a" style="--i:6">Присоединяйтесь к <b style="color:var(--red)">Страйбол Хабу</b> 🎯</p>
+</section>
+
+</main>
+<div class="hud"><button id="pv" aria-label="Назад">‹</button><div class="dots" id="dots"></div><button id="nx" aria-label="Вперёд">›</button></div>
+<script>
+(function(){
+var s=[].slice.call(document.querySelectorAll('.slide')),d=document.getElementById('dots'),i=0;
+s.forEach(function(_,k){var e=document.createElement('span');e.onclick=function(){go(k)};d.appendChild(e)});
+function go(n){
+  n=Math.max(0,Math.min(s.length-1,n));
+  s.forEach(function(x,k){x.classList.toggle('active',k===n);x.classList.toggle('prev',k<n)});
+  [].forEach.call(d.children,function(e,k){e.classList.toggle('on',k===n)});
+  document.getElementById('prog').style.width=((n+1)/s.length*100)+'%';
+  document.getElementById('num').textContent=(n+1)+' / '+s.length;
+  i=n;
+}
+document.getElementById('nx').onclick=function(){go(i+1)};
+document.getElementById('pv').onclick=function(){go(i-1)};
+document.addEventListener('keydown',function(e){
+  if(['ArrowRight','PageDown',' '].indexOf(e.key)>-1){e.preventDefault();go(i+1)}
+  if(['ArrowLeft','PageUp'].indexOf(e.key)>-1){go(i-1)}
+});
+var x0=null;
+document.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+document.addEventListener('touchend',function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)go(i+(dx<0?1:-1));x0=null});
+go(0);
+})();
+</script>
+</body>
+</html>
